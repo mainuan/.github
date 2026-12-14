@@ -164,6 +164,7 @@ jobs:
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ steps.meta.outputs.version }}
           FAIL_ON: ${{ inputs.lintian-fail-on }}
+          TITLE: ${{ inputs.release-title }}
         run: |
           set -euo pipefail
           dist="$GITHUB_WORKSPACE/dist"
@@ -190,7 +191,7 @@ jobs:
           dpkg-parsechangelog -l "$changelog" -S Changes \
             | sed '1,2d; s/^ \.$//; s/^ //' > changes.txt
           {
-            echo "## ${{ inputs.release-title }} ${version_upstream}"
+            echo "## ${TITLE} ${version_upstream}"
             echo
             echo "Pacote Debian para **Mainuan Linux** (Kubuntu 26.04 LTS, KDE Plasma 6.6, amd64)."
             echo
