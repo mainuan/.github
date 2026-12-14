@@ -19,6 +19,8 @@ on:
   push:
     branches: [main]
     tags: ['v[0-9]*']
+  release:
+    types: [published]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -29,7 +31,7 @@ concurrency:
 jobs:
   deb:
     permissions:
-      contents: write   # usado apenas pelo job de release, em tags
+      contents: write   # usado apenas pelo job de release
     uses: mainuan/.github/.github/workflows/debian-package.yml@<commit>
     with:
       package: nome-do-pacote
@@ -47,8 +49,10 @@ Etapas:
 2. **install-test** (contêiner limpo): instalação com `apt`, conferência dos
    arquivos, teste de fumaça como usuário comum, reinstalação, remoção e
    expurgo, com falha se sobrar arquivo do pacote.
-3. **release** (apenas em tag `v*` enviada ao GitHub): sem checkout, confere
-   checksums e o commit da tag, cria a release e falha se ela já existir.
-   Versões com `~` viram *pre-release*.
+3. **release** (em tag `v*` enviada ao GitHub ou em release publicada pela
+   interface web): sem checkout, confere checksums e o commit da tag. Uma tag
+   enviada cria a release só se ela ainda não existir; uma release publicada
+   pela web recebe os pacotes e mantém as notas escritas. Nenhuma release é
+   apagada ou substituída. Versões com `~` viram *pre-release*.
 
 Pull requests e pushes na `main` só validam; nada é publicado.

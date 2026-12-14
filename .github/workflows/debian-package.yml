@@ -3,7 +3,8 @@
 #   build         -> checks, project tests, dpkg-buildpackage, lintian, SHA256SUMS
 #   install-test  -> install, smoke test, reinstall, remove and purge in a clean
 #                    Ubuntu 26.04 container
-#   release       -> only for a pushed tag v<version>; never replaces a release
+#   release       -> a pushed tag v<version> or a published release; never
+#                    replaces a release
 #
 # The calling repository keeps a debian/ directory (debian/changelog is the
 # single source of the version). See docs in this repository: README.md.
@@ -330,8 +331,16 @@ jobs:
           cd dist
           sha256sum --check SHA256SUMS
           test "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$SHA"
-          flags=()
-          case "$VERSION" in *~*) flags+=(--prerelease) ;; *) flags+=(--latest) ;; esac
-          gh release delete "$TAG" --yes || true
-          gh release create "$TAG" ./*.deb SHA256SUMS \
-            --verify-tag --title "$TITLE ${VERSION#*:}" --notes-file release-notes.md "${flags[@]}"
+          # A published release is never replaced: the release event attaches the packages to it
+          # (upload refuses an existing asset), and a tag push creates one only when none exists.
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            gh release upload "$TAG" ./*.deb SHA256SUMS
+            case "$VERSION" in *~*) gh release edit "$TAG" --prerelease --latest=false ;; esac
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::release $TAG already exists; it is not replaced"
+          else
+            flags=()
+            case "$VERSION" in *~*) flags+=(--prerelease) ;; *) flags+=(--latest) ;; esac
+            gh release create "$TAG" ./*.deb SHA256SUMS \
+              --verify-tag --title "$TITLE ${VERSION#*:}" --notes-file release-notes.md "${flags[@]}"
+          fi
